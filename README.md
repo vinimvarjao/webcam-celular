@@ -1,70 +1,54 @@
-# Webcam do celular
+# Webcam do Celular
 
-Janela para ligar e desligar a câmera do celular Android (app **IP Webcam**) pelo cabo USB e
-usá-la no OBS, sem Wi-Fi e sem digitar comandos. Mostra também o estado: celular, bateria, túnel,
-servidor e vídeo, e troca entre a câmera traseira e a frontal.
+**English** · [Português (Brasil)](README.pt-BR.md)
 
-## Instalar (uma vez)
+A small GTK4 / libadwaita window for Linux that turns an Android phone into a USB webcam for OBS. It starts and stops the **IP Webcam** app over `adb`, with no Wi-Fi and no typing commands, and shows the phone, battery, tunnel, server and video status in one place.
 
-Dentro da pasta do projeto (o comando grava o caminho certo no atalho):
+![Python](https://img.shields.io/badge/Python-3-3776ab) ![GTK4](https://img.shields.io/badge/GTK4-libadwaita-4a86cf) ![Platform](https://img.shields.io/badge/platform-Linux-informational)
+
+## What it does
+
+- One button, **Ligar câmera** ("Turn camera on"): creates the USB tunnel, opens IP Webcam, taps "Start server", accepts the notice and dismisses the ad on its own (about 30 s).
+- Switches between the rear and front camera, and sets zoom from 1x to 5x.
+- Turns the phone screen off once streaming starts, keeping the camera running in the background to save battery (measured: from -233 mA to -25 mA net).
+- Restores the phone's "stay awake while plugged in" setting when you turn the camera off.
+- Never types your PIN: you unlock the phone, it carries on.
+- Also works from the terminal: `status` (JSON), `ligar`, `desligar` and a `--teste` self-check.
+
+The interface is in Brazilian Portuguese.
+
+## Requirements
+
+- Linux with Python 3, GTK4 and libadwaita (developed on Nobara Linux).
+- `adb` and an Android phone with USB debugging enabled and authorized.
+- The **IP Webcam** app on the phone, with camera permission and "Audio mode: Disabled".
+
+## Install
+
+From the project folder (the command writes the right path into the launcher):
 
 ```bash
 sed "s|@DIR@|$PWD|" local.moralzin.WebcamCelular.desktop > ~/.local/share/applications/local.moralzin.WebcamCelular.desktop
 ```
 
-Depois abra **Webcam do celular** pelo menu de aplicativos. Requisitos: `adb`, Python 3 com
-GTK4/libadwaita (já vêm no Nobara), IP Webcam instalado no celular com a permissão de câmera dada
-e "Audio mode: Disabled", e Depuração USB ligada e autorizada.
+Then open **Webcam do celular** from the application menu.
 
-## Usar em toda live
+## Use it for a stream
 
-1. Conecte o cabo e **desbloqueie o celular com o PIN** (o programa nunca digita PIN).
-2. Abra **Webcam do celular** e clique em **Ligar câmera**. Ele cria o túnel USB, abre o
-   IP Webcam, toca em "Start server", confirma o aviso e fecha o anúncio sozinho (cerca de 30 s).
-3. No OBS, use a fonte **IP Webcam (Navegador)** (cena `Teste IP Webcam`) com a URL
-   `http://127.0.0.1:8080/video`. Se a imagem estiver preta, clique com o botão direito na fonte
-   e atualize a página.
-4. Para usar a **câmera frontal**, ligue a chave "Câmera frontal" da janela (só com o servidor no ar). A chave
-   mostra sempre a câmera que o celular está usando. Ao reiniciar o servidor, volta para a traseira.
-5. Para aproximar a imagem, use o controle **Zoom** (1x a 5x). O app só aceita passos de 9 (100, 109, 118…), então o
-   programa arredonda para o valor mais próximo. Volta a 1x ao reiniciar o servidor.
-6. Ao terminar, clique em **Desligar câmera**.
+1. Plug in the cable and unlock the phone.
+2. Click **Ligar câmera**.
+3. In OBS, add a Browser source with the URL `http://127.0.0.1:8080/video`.
+4. When you finish, click **Desligar câmera**.
 
-## O que o botão Ligar faz no celular
+Troubleshooting, the exact behaviour on the phone and the known limits are in the [Portuguese guide](README.pt-BR.md).
 
-- Mantém a tela acesa enquanto o cabo está ligado (`stay_on_while_plugged_in`), só para o celular
-  não bloquear durante a abertura do app. **Desligar** restaura o valor original
-  (guardado em `~/.cache/webcam-celular/stay_on`).
-- Quando o servidor sobe, **apaga a tela** do celular. Com "Allow streaming in background" ligado
-  no IP Webcam (uma vez, com a permissão "Sobrepor a outros apps"), a câmera continua com a tela
-  apagada e bloqueada e gasta bem menos bateria (medido: de -233 mA para -25 mA líquidos).
-- Fecha e reabre o IP Webcam, para não depender de um estado antigo.
-- Só toca na tela quando o IP Webcam está na frente.
+## Known limits
 
-## Se algo falhar
+- One phone connected at a time.
+- The free IP Webcam shows an ad on every server start. The tool closes it through the "Close" button; if the app changes that text, the step fails and the tool warns after 90 s.
+- The tool looks for English button labels ("Start server", "OK", "Close"), so the phone app must be in English.
+- Without "Allow streaming in background" enabled in IP Webcam, the camera freezes when the screen is off.
 
-| Sintoma | O que fazer |
-|---|---|
-| "Celular não encontrado" | Reconecte o cabo; a depuração USB precisa estar ligada. |
-| "Aceite o aviso…" | Aceite "Permitir depuração USB" na tela do celular. |
-| "Celular bloqueado: desbloqueie…" | Digite o PIN; o programa continua sozinho. |
-| Servidor "Parado" com o app aberto | Clique em Ligar de novo (ele reinicia o app). |
-| Imagem preta ou congelada no OBS | Propriedades da fonte > "Atualizar o cache da página atual". Se continuar preta, troque a URL por `http://127.0.0.1:8080/video?x=1` (mude o número a cada vez): isso força uma conexão nova. |
-| Imagem girada | Deite o celular ou gire a fonte no OBS. |
+## Related
 
-## No terminal (opcional)
-
-```bash
-python3 webcam_celular.py status    # estado em JSON
-python3 webcam_celular.py ligar
-python3 webcam_celular.py desligar
-python3 webcam_celular.py --teste   # autoteste dos leitores
-```
-
-## Limites conhecidos
-
-- Sem o modo de segundo plano ligado no app, a câmera congela com a tela apagada.
-- A versão grátis do IP Webcam mostra um anúncio a cada início de servidor. O programa o fecha
-  pelo botão "Close"; se o app mudar esses textos, o passo falha e o programa avisa depois de 90 s.
-- Os textos buscados são em inglês ("Start server", "OK", "Close"); com o app em outro idioma não funciona.
-- Um só celular conectado por vez.
+Part of a small set of Linux tools by [Vinícius Varjão](https://vinimvarjao.forjacorp.com), alongside [Canivety](https://github.com/vinimvarjao/canivety), a modular toolbox for the Linux desktop.
